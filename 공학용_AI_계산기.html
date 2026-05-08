@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="공학계산기">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>사랑스러운 공학 계산기</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    :root{
+      --pink:#ffb7c5;--deep-pink:#ff85a1;--red:#c40404;--yellow:#f9b100;
+      --blue:#0056a0;--jade:#a3d9d3;--jade-dark:#2c5c57;--black:#1a1a1a;
+    }
+    body{
+      background:#fff0f3;
+      font-family:'Noto Sans KR',sans-serif;
+      min-height:100vh;
+      min-height:100dvh;
+      overflow-x:hidden;
+    }
+
+    /* 탭 네비게이션 */
+    .tab-nav{
+      display:flex;
+      background:#fff;
+      border-bottom:2px solid var(--pink);
+      position:sticky;top:0;z-index:100;
+    }
+    .tab-btn{
+      flex:1;padding:12px 0;font-size:13px;font-weight:700;
+      color:#aaa;border:none;background:transparent;cursor:pointer;
+      font-family:'Noto Sans KR',sans-serif;
+      border-bottom:3px solid transparent;margin-bottom:-2px;
+      transition:all .2s;
+    }
+    .tab-btn.active{color:var(--deep-pink);border-bottom-color:var(--deep-pink);}
+
+    /* 탭 패널 */
+    .tab-panel{display:none;padding:16px;animation:fadeIn .2s;}
+    .tab-panel.active{display:block;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    /* 계산기 */
+    .calc-box{
+      background:#fff;border-radius:28px;border:6px solid var(--pink);
+      padding:16px;position:relative;max-width:420px;margin:0 auto;
+    }
+    .norigae{position:absolute;top:-28px;right:28px;width:44px;height:88px;pointer-events:none;
+      animation:dangle 3s ease-in-out infinite alternate;transform-origin:top center;}
+    @keyframes dangle{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+    .brand{font-family:'Gowun Batang',serif;text-align:center;font-size:16px;
+      color:var(--deep-pink);margin-bottom:10px;letter-spacing:3px;}
+    .disp{
+      background:#fdf2f4;border-radius:16px;padding:12px 14px;margin-bottom:12px;
+      text-align:right;border:2px solid var(--pink);min-height:68px;
+      position:relative;overflow:hidden;
+    }
+    .disp::after{
+      content:'';position:absolute;top:0;left:-100%;width:50%;height:100%;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+      transform:skewX(-20deg);animation:shine 4s infinite;
+    }
+    @keyframes shine{0%{left:-100%}20%{left:200%}100%{left:200%}}
+    .prev-v{font-size:12px;color:var(--deep-pink);min-height:1.3em;margin-bottom:2px;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .curr-v{font-size:36px;font-weight:700;color:var(--black);overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap;line-height:1.15;}
+    .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}
+    .btn{
+      aspect-ratio:1/1;border-radius:12px;font-size:12px;font-weight:700;
+      display:flex;flex-direction:column;justify-content:center;align-items:center;
+      cursor:pointer;user-select:none;border:none;
+      box-shadow:0 3px 0 rgba(0,0,0,.10);transition:transform .08s,box-shadow .08s;
+      line-height:1.2;touch-action:manipulation;
+    }
+    .btn:active{transform:translateY(3px);box-shadow:0 0 0 transparent;}
+    .btn-sci{background:#fff5f7;color:#993556;font-size:11px;}
+    .btn-num{background:#fff;color:var(--black);font-size:17px;border:1.5px solid #f0e8ea;}
+    .btn-op{background:var(--yellow);color:#7d5900;font-size:17px;}
+    .btn-func{background:var(--jade);color:var(--jade-dark);font-size:12px;}
+    .btn-clear{background:var(--red);color:#fff;font-size:12px;}
+    .btn-equal{background:var(--blue);color:#fff;font-size:17px;}
+    .btn-wide{grid-column:span 2;aspect-ratio:auto;padding:11px 0;}
+    .btn-sub{font-size:8px;opacity:.7;margin-top:1px;}
+
+    /* AI 채팅 */
+    .ai-wrap{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+    .ai-card{background:#fff;border-radius:16px;padding:14px;border:1.5px solid var(--pink);}
+    .ai-label{font-size:11px;color:#aaa;margin-bottom:8px;letter-spacing:.5px;}
+    .chat-box{
+      display:flex;flex-direction:column;gap:8px;
+      height:calc(100dvh - 340px);min-height:200px;max-height:400px;
+      overflow-y:auto;padding-bottom:4px;
+    }
+    .msg-user{
+      align-self:flex-end;background:var(--blue);color:#fff;
+      border-radius:16px 16px 3px 16px;padding:8px 12px;font-size:14px;max-width:85%;
+    }
+    .msg-ai{
+      align-self:flex-start;background:#fff5f7;color:var(--black);
+      border-radius:16px 16px 16px 3px;padding:8px 12px;font-size:14px;
+      max-width:85%;line-height:1.55;border:1px solid var(--pink);
+    }
+    .msg-ai.loading{color:#aaa;font-style:italic;}
+    .input-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
+    .ai-inp{
+      flex:1;font-size:14px;padding:10px 12px;border-radius:12px;
+      border:1.5px solid var(--pink);background:#fff;color:var(--black);
+      outline:none;font-family:'Noto Sans KR',sans-serif;
+    }
+    .ai-inp:focus{border-color:var(--deep-pink);}
+    .ai-send{
+      background:var(--deep-pink);color:#fff;border:none;border-radius:12px;
+      padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;
+      white-space:nowrap;font-family:'Noto Sans KR',sans-serif;
+    }
+    .ai-send:disabled{opacity:.5;}
+
+    /* 빠른 질문 태그 */
+    .tag-wrap{display:flex;flex-wrap:wrap;gap:8px;}
+    .tag{
+      background:#fff5f7;border:1.5px solid var(--pink);border-radius:20px;
+      padding:6px 12px;font-size:12px;color:#993556;cursor:pointer;
+      font-family:'Noto Sans KR',sans-serif;
+    }
+    .tag:active{background:var(--pink);color:#fff;}
+
+    /* 기록 */
+    .hist-wrap{max-width:420px;margin:0 auto;}
+    .hist-list{display:flex;flex-direction:column;gap:8px;}
+    .hist-item{
+      background:#fff;border-radius:12px;padding:12px 14px;
+      border:1.5px solid var(--pink);display:flex;justify-content:space-between;align-items:center;
+    }
+    .hist-expr{font-size:13px;color:#888;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .hist-val{font-size:16px;font-weight:700;color:var(--black);margin-left:8px;flex-shrink:0;}
+    .hist-empty{text-align:center;color:#ccc;font-size:14px;padding:40px 0;}
+    .hist-clear-btn{
+      display:block;width:100%;margin-top:12px;padding:10px;
+      background:#fff;border:1.5px solid var(--pink);border-radius:12px;
+      color:var(--red);font-size:13px;font-weight:700;cursor:pointer;
+      font-family:'Noto Sans KR',sans-serif;
+    }
+
+    /* 도움말 */
+    .help-wrap{max-width:420px;margin:0 auto;}
+    .help-section{background:#fff;border-radius:16px;padding:14px;border:1.5px solid var(--pink);margin-bottom:10px;}
+    .help-title{font-size:14px;font-weight:700;color:var(--deep-pink);margin-bottom:8px;}
+    .help-item{font-size:13px;color:#555;padding:4px 0;border-bottom:1px solid #ffeef2;line-height:1.5;}
+    .help-item:last-child{border-bottom:none;}
+    .help-key{display:inline-block;background:#f5f5f5;border-radius:4px;padding:1px 6px;
+      font-size:11px;color:#333;font-weight:700;margin-right:4px;}
+
+    /* 설치 안내 배너 */
+    .install-banner{
+      background:linear-gradient(135deg,#ffb7c5,#ff85a1);
+      color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;
+      font-size:13px;line-height:1.6;display:none;position:relative;
+    }
+    .install-banner.show{display:block;}
+    .install-banner strong{font-size:14px;display:block;margin-bottom:4px;}
+    .banner-close{position:absolute;top:8px;right:12px;cursor:pointer;font-size:16px;opacity:.8;}
+  </style>
+</head>
+<body>
+
+<!-- 탭 네비게이션 -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('calc')">🧮 계산기</button>
+  <button class="tab-btn" onclick="switchTab('ai')">🤖 AI 도우미</button>
+  <button class="tab-btn" onclick="switchTab('hist')">📋 기록</button>
+  <button class="tab-btn" onclick="switchTab('help')">❓ 도움말</button>
+</div>
+
+<!-- ① 계산기 탭 -->
+<div id="tab-calc" class="tab-panel active">
+  <div class="install-banner" id="installBanner">
+    <span class="banner-close" onclick="document.getElementById('installBanner').classList.remove('show')">✕</span>
+    <strong>📱 홈 화면에 추가하면 앱처럼!</strong>
+    브라우저 메뉴(⋮ 또는 공유 버튼) → <b>"홈 화면에 추가"</b> 선택
+  </div>
+  <div class="calc-box">
+    <svg class="norigae" viewBox="0 0 100 200">
+      <path d="M50,10 L75,35 L50,60 L25,35 Z" fill="#ff85a1"/>
+      <rect x="47" y="60" width="6" height="70" fill="#f9b100"/>
+      <circle cx="50" cy="130" r="14" fill="#0056a0" stroke="white" stroke-width="2"/>
+      <g stroke="#c40404" fill="none" stroke-width="2">
+        <path d="M40,140 Q50,200 60,140"/>
+        <path d="M45,144 Q50,208 55,144"/>
+      </g>
+    </svg>
+    <div class="brand">사랑스러운 공학 계산기</div>
+    <div class="disp">
+      <div class="prev-v" id="prev"></div>
+      <div class="curr-v" id="curr">0</div>
+    </div>
+    <div class="grid">
+      <div class="btn btn-sci" onclick="sci('sin')">sin<span class="btn-sub">DEG</span></div>
+      <div class="btn btn-sci" onclick="sci('cos')">cos<span class="btn-sub">DEG</span></div>
+      <div class="btn btn-sci" onclick="sci('tan')">tan<span class="btn-sub">DEG</span></div>
+      <div class="btn btn-sci" onclick="sci('sqrt')">√</div>
+      <div class="btn btn-sci" onclick="sci('log')">log</div>
+      <div class="btn btn-sci" onclick="num('Math.PI')">π</div>
+      <div class="btn btn-sci" onclick="num('Math.E')">e</div>
+      <div class="btn btn-sci" onclick="sci('pow2')">x²</div>
+      <div class="btn btn-sci" onclick="sci('exp')">eˣ</div>
+      <div class="btn btn-func" onclick="op('%')">mod</div>
+      <div class="btn btn-clear" onclick="clearAll()">AC</div>
+      <div class="btn btn-func" onclick="del()">DEL</div>
+      <div class="btn btn-func" onclick="num('(')">(</div>
+      <div class="btn btn-func" onclick="num(')')">)</div>
+      <div class="btn btn-op" onclick="op('/')">÷</div>
+      <div class="btn btn-num" onclick="num('7')">7</div>
+      <div class="btn btn-num" onclick="num('8')">8</div>
+      <div class="btn btn-num" onclick="num('9')">9</div>
+      <div class="btn btn-op" onclick="op('*')">×</div>
+      <div class="btn btn-sci" onclick="sci('abs')">|x|</div>
+      <div class="btn btn-num" onclick="num('4')">4</div>
+      <div class="btn btn-num" onclick="num('5')">5</div>
+      <div class="btn btn-num" onclick="num('6')">6</div>
+      <div class="btn btn-op" onclick="op('-')">-</div>
+      <div class="btn btn-sci" onclick="sci('fact')">n!</div>
+      <div class="btn btn-num" onclick="num('1')">1</div>
+      <div class="btn btn-num" onclick="num('2')">2</div>
+      <div class="btn btn-num" onclick="num('3')">3</div>
+      <div class="btn btn-op" onclick="op('+')">+</div>
+      <div class="btn btn-equal" onclick="calc()">=</div>
+      <div class="btn btn-num btn-wide" onclick="num('0')">0</div>
+      <div class="btn btn-num" onclick="num('.')">.</div>
+      <div class="btn btn-num" onclick="sci('neg')">+/-</div>
+      <div class="btn btn-op" onclick="op('^')">^</div>
+    </div>
+  </div>
+</div>
+
+<!-- ② AI 도우미 탭 -->
+<div id="tab-ai" class="tab-panel">
+  <div class="ai-wrap">
+    <div class="ai-card">
+      <div class="ai-label">수식 풀이 · 개념 설명 · 단위 변환 — 무엇이든 물어보세요</div>
+      <div class="chat-box" id="chatBox">
+        <div class="msg-ai">안녕하세요! 😊 수학·공학 계산 관련이라면 뭐든 도와드려요. 계산 결과는 계산기에 자동으로 넣어줄게요!</div>
+      </div>
+      <div class="input-row">
+        <input class="ai-inp" id="aiInp" type="text" placeholder="예: sin30° 값은? 피타고라스 정리로 c 구해줘">
+        <button class="ai-send" id="aiBtn" onclick="sendAI()">전송</button>
+      </div>
+    </div>
+    <div class="ai-card">
+      <div class="ai-label">💡 자주 쓰는 질문</div>
+      <div class="tag-wrap">
+        <div class="tag" onclick="quickAsk('sin, cos, tan 차이를 간단히 설명해줘')">삼각함수 개념</div>
+        <div class="tag" onclick="quickAsk('log10과 자연로그 ln 차이는?')">로그 차이</div>
+        <div class="tag" onclick="quickAsk('이차방정식 근의 공식을 알려줘')">근의 공식</div>
+        <div class="tag" onclick="quickAsk('라디안을 도(degree)로 변환하는 방법은?')">라디안 변환</div>
+        <div class="tag" onclick="quickAsk('원의 넓이 공식, 반지름 5일 때 값도 알려줘')">원의 넓이</div>
+        <div class="tag" onclick="quickAsk('피타고라스 정리에서 빗변 c 구하는 공식은?')">피타고라스</div>
+        <div class="tag" onclick="quickAsk('지수함수와 로그함수의 관계를 설명해줘')">지수·로그 관계</div>
+        <div class="tag" onclick="quickAsk('계승(팩토리얼) n!의 의미와 5! 값을 알려줘')">팩토리얼</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ③ 기록 탭 -->
+<div id="tab-hist" class="tab-panel">
+  <div class="hist-wrap">
+    <div class="hist-list" id="histList">
+      <div class="hist-empty">아직 계산 기록이 없어요</div>
+    </div>
+    <button class="hist-clear-btn" onclick="clearHist()">기록 모두 지우기</button>
+  </div>
+</div>
+
+<!-- ④ 도움말 탭 -->
+<div id="tab-help" class="tab-panel">
+  <div class="help-wrap">
+    <div class="help-section">
+      <div class="help-title">📱 홈 화면에 앱으로 설치하기</div>
+      <div class="help-item"><b>안드로이드 (크롬)</b><br>브라우저 우상단 ⋮ → "홈 화면에 추가"</div>
+      <div class="help-item"><b>아이폰 (사파리)</b><br>하단 공유 버튼 □↑ → "홈 화면에 추가"</div>
+      <div class="help-item"><b>삼성 인터넷</b><br>하단 ≡ → "페이지 추가" → "홈 화면"</div>
+    </div>
+    <div class="help-section">
+      <div class="help-title">⌨️ 키보드 단축키</div>
+      <div class="help-item"><span class="help-key">0–9</span> 숫자 입력</div>
+      <div class="help-item"><span class="help-key">Enter</span> 또는 <span class="help-key">=</span> 계산</div>
+      <div class="help-item"><span class="help-key">Backspace</span> 마지막 문자 삭제</div>
+      <div class="help-item"><span class="help-key">Esc</span> 전체 초기화</div>
+      <div class="help-item"><span class="help-key">+ - * /</span> 사칙연산</div>
+      <div class="help-item"><span class="help-key">^</span> 거듭제곱</div>
+    </div>
+    <div class="help-section">
+      <div class="help-title">🔢 공학 함수 안내</div>
+      <div class="help-item"><b>sin / cos / tan</b> — 각도는 도(°) 단위 입력</div>
+      <div class="help-item"><b>log</b> — 상용로그 (밑 10)</div>
+      <div class="help-item"><b>eˣ</b> — 자연지수함수 exp(x)</div>
+      <div class="help-item"><b>x²</b> — 현재 값의 제곱</div>
+      <div class="help-item"><b>n!</b> — 팩토리얼 (정수만 가능)</div>
+      <div class="help-item"><b>|x|</b> — 절댓값</div>
+      <div class="help-item"><b>π, e</b> — 상수 직접 입력</div>
+      <div class="help-item"><b>^</b> — 거듭제곱 (예: 2 ^ 10)</div>
+      <div class="help-item"><b>( )</b> — 괄호로 수식 묶기 가능</div>
+    </div>
+    <div class="help-section">
+      <div class="help-title">🤖 AI 도우미 사용법</div>
+      <div class="help-item">AI 탭에서 자연어로 질문하면 풀이와 답을 알려줘요</div>
+      <div class="help-item">"결과: [숫자]" 형태로 답변하면 계산기에 자동 반영됩니다</div>
+      <div class="help-item">계산기에 값이 입력된 상태로 질문하면 그 값을 활용해요</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 계산기 로직 ──
+let cur='0', prev='', rst=false;
+let history=JSON.parse(localStorage.getItem('calcHist')||'[]');
+
+const cEl=document.getElementById('curr');
+const pEl=document.getElementById('prev');
+
+function upd(){
+  let d=cur.replace(/Math\.PI/g,'π').replace(/Math\.E/g,'e');
+  cEl.innerText=d; pEl.innerText=prev;
+}
+function num(n){
+  if(cur==='0'||rst){cur=n;rst=false;}else cur+=n; upd();
+}
+function op(o){cur+=' '+o+' ';rst=false;upd();}
+function sci(t){
+  let v=parseFloat(cur),r,lbl;
+  try{
+    switch(t){
+      case 'sin':r=Math.sin(v*Math.PI/180);lbl='sin('+v+'°)';break;
+      case 'cos':r=Math.cos(v*Math.PI/180);lbl='cos('+v+'°)';break;
+      case 'tan':r=Math.tan(v*Math.PI/180);lbl='tan('+v+'°)';break;
+      case 'sqrt':r=Math.sqrt(v);lbl='√'+v;break;
+      case 'log':r=Math.log10(v);lbl='log('+v+')';break;
+      case 'pow2':r=Math.pow(v,2);lbl=v+'²';break;
+      case 'exp':r=Math.exp(v);lbl='exp('+v+')';break;
+      case 'abs':r=Math.abs(v);lbl='|'+v+'|';break;
+      case 'neg':r=v*-1;lbl='-('+v+')';break;
+      case 'fact':r=factorial(v);lbl=v+'!';break;
+    }
+    prev=lbl+' =';
+    let res=parseFloat((+r).toPrecision(10));
+    cur=res.toString(); addHist(lbl,res.toString()); rst=true; upd();
+  }catch(e){cur='오류';upd();}
+}
+function factorial(n){
+  if(n<0||!Number.isInteger(n))return NaN;
+  if(n===0||n===1)return 1;
+  let r=1;for(let i=2;i<=n;i++)r*=i;return r;
+}
+function clearAll(){cur='0';prev='';rst=false;upd();}
+function del(){
+  let t=cur.trim();
+  if(t.length>1){t=t.slice(0,-1).trimEnd();if(t==='')t='0';cur=t;}else cur='0';upd();
+}
+function calc(){
+  try{
+    let expr=cur.replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**')
+                .replace(/Math\.PI/g,Math.PI).replace(/Math\.E/g,Math.E);
+    let result=Function('"use strict";return ('+expr+')')();
+    let res=parseFloat((+result).toPrecision(12));
+    let exprDisp=cur.replace(/Math\.PI/g,'π').replace(/Math\.E/g,'e');
+    addHist(exprDisp,res.toString());
+    prev=exprDisp+' ='; cur=res.toString(); rst=true; upd();
+  }catch(e){cur='수식 오류';upd();setTimeout(clearAll,1500);}
+}
+
+window.addEventListener('keydown',e=>{
+  if(e.key>='0'&&e.key<='9')num(e.key);
+  if(e.key==='.')num('.');
+  if(e.key==='='||e.key==='Enter'){
+    if(document.activeElement!==document.getElementById('aiInp'))calc();
+  }
+  if(e.key==='Backspace'&&document.activeElement!==document.getElementById('aiInp'))del();
+  if(e.key==='Escape')clearAll();
+  if(['+','-','*','/'].includes(e.key))op(e.key);
+  if(e.key==='^')op('^');
+});
+
+// ── 기록 ──
+function addHist(expr,val){
+  history.unshift({expr,val,time:new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})});
+  if(history.length>50)history.pop();
+  localStorage.setItem('calcHist',JSON.stringify(history));
+  renderHist();
+}
+function renderHist(){
+  const el=document.getElementById('histList');
+  if(!history.length){el.innerHTML='<div class="hist-empty">아직 계산 기록이 없어요</div>';return;}
+  el.innerHTML=history.map(h=>`
+    <div class="hist-item" onclick="useHist('${h.val}')">
+      <span class="hist-expr">${h.expr} <span style="font-size:10px;color:#ccc">${h.time}</span></span>
+      <span class="hist-val">${h.val}</span>
+    </div>`).join('');
+}
+function useHist(v){cur=v;rst=true;upd();switchTab('calc');}
+function clearHist(){history=[];localStorage.removeItem('calcHist');renderHist();}
+renderHist();
+
+// ── 탭 전환 ──
+function switchTab(name){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.tab-btn')[['calc','ai','hist','help'].indexOf(name)].classList.add('active');
+}
+
+// ── AI 도우미 ──
+const chatBox=document.getElementById('chatBox');
+function addMsg(text,type){
+  const d=document.createElement('div');
+  d.className='msg-'+type;d.innerText=text;
+  chatBox.appendChild(d);chatBox.scrollTop=chatBox.scrollHeight;return d;
+}
+async function sendAI(){
+  const inp=document.getElementById('aiInp');
+  const q=inp.value.trim();if(!q)return;
+  inp.value='';
+  addMsg(q,'user');
+  const btn=document.getElementById('aiBtn');
+  btn.disabled=true;
+  const loadEl=addMsg('답변 생성 중...','ai loading');
+  const calcVal=cur!=='0'?cur.replace(/Math\.PI/g,'π').replace(/Math\.E/g,'e'):'';
+  const ctx=calcVal?`현재 계산기에 표시된 값: ${calcVal}. `:'';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`당신은 공학용 계산기 AI 에이전트입니다. 수학 계산, 삼각함수, 로그, 공학 수식, 단위 변환 등에 정확하고 친절하게 답변하세요.
+계산 결과가 있으면 반드시 "결과: [숫자]" 형식을 포함하세요.
+수식 풀이는 단계별로 간략히 설명하세요. 한국어로 답변하세요.`,
+        messages:[{role:'user',content:ctx+q}]
+      })
+    });
+    const data=await res.json();
+    const text=data.content?.map(i=>i.text||'').join('')||'응답 없음';
+    loadEl.className='msg-ai';loadEl.innerText=text;
+    chatBox.scrollTop=chatBox.scrollHeight;
+    const m=text.match(/결과[:\s]+([+-]?\d+\.?\d*(?:[eE][+-]?\d+)?)/);
+    if(m){cur=m[1];rst=true;upd();addHist('AI: '+q.slice(0,24),m[1]);}
+  }catch(e){
+    loadEl.className='msg-ai';loadEl.innerText='오류가 발생했습니다. 인터넷 연결을 확인해주세요.';
+  }
+  btn.disabled=false;
+}
+function quickAsk(q){
+  document.getElementById('aiInp').value=q;sendAI();
+}
+document.getElementById('aiInp').addEventListener('keydown',e=>{
+  if(e.key==='Enter')sendAI();
+});
+
+// 설치 배너 (처음 방문 시만)
+if(!localStorage.getItem('bannerDismissed')){
+  document.getElementById('installBanner').classList.add('show');
+}
+document.querySelector('.banner-close').addEventListener('click',()=>{
+  localStorage.setItem('bannerDismissed','1');
+});
+
+upd();
+</script>
+</body>
+</html>
